@@ -1,32 +1,39 @@
 package net.yak.mononym.recipe;
 
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.recipe.SpecialCraftingRecipe;
-import net.minecraft.recipe.book.CraftingRecipeCategory;
-import net.minecraft.recipe.input.CraftingRecipeInput;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.world.World;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.Level;
 import net.yak.mononym.Mononym;
 import org.jetbrains.annotations.Nullable;
 
-public class RenameItemRecipe extends SpecialCraftingRecipe {
+public class RenameItemRecipe extends CustomRecipe {
 
-    public RenameItemRecipe(CraftingRecipeCategory craftingRecipeCategory) {
-        super(craftingRecipeCategory);
+    public static final RenameItemRecipe INSTANCE = new RenameItemRecipe();
+    public static final MapCodec<RenameItemRecipe> MAP_CODEC = MapCodec.unit(INSTANCE);
+    public static final StreamCodec<RegistryFriendlyByteBuf, RenameItemRecipe> STREAM_CODEC = StreamCodec.unit(INSTANCE);
+    public static final RecipeSerializer<RenameItemRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+    public RenameItemRecipe() {
+        super();
     }
 
     @Nullable
-    private Pair<ItemStack, ItemStack> findPair(CraftingRecipeInput input) {
+    private Pair<ItemStack, ItemStack> findPair(CraftingInput input) {
         ItemStack itemStack = null;
         ItemStack itemStack2 = null;
 
         for(int i = 0; i < input.size(); ++i) {
-            ItemStack itemStack3 = input.getStackInSlot(i);
+            ItemStack itemStack3 = input.getItem(i);
             if (!itemStack3.isEmpty()) {
                 if (itemStack == null) {
                     itemStack = itemStack3;
@@ -48,38 +55,38 @@ public class RenameItemRecipe extends SpecialCraftingRecipe {
     }
 
     private static boolean canCombineStacks(ItemStack first, ItemStack second) {
-        return ((first.isOf(Items.NAME_TAG) && first.contains(DataComponentTypes.CUSTOM_NAME)) || (second.isOf(Items.NAME_TAG) && second.contains(DataComponentTypes.CUSTOM_NAME))) && !(first.isOf(Items.NAME_TAG) && second.isOf(Items.NAME_TAG));
+        return ((first.is(Items.NAME_TAG) && first.has(DataComponents.CUSTOM_NAME)) || (second.is(Items.NAME_TAG) && second.has(DataComponents.CUSTOM_NAME))) && !(first.is(Items.NAME_TAG) && second.is(Items.NAME_TAG));
     }
 
     @Override
-    public boolean matches(CraftingRecipeInput craftingRecipeInput, World world) {
+    public boolean matches(CraftingInput craftingRecipeInput, Level world) {
         return this.findPair(craftingRecipeInput) != null;
     }
 
     @Override
-    public ItemStack craft(CraftingRecipeInput craftingRecipeInput, RegistryWrapper.WrapperLookup wrapperLookup) {
-        Pair<ItemStack, ItemStack> pair = this.findPair(craftingRecipeInput);
+    public ItemStack assemble(CraftingInput input) {
+        Pair<ItemStack, ItemStack> pair = this.findPair(input);
         if (pair == null) {
             return ItemStack.EMPTY;
         }
         ItemStack targetStack = pair.getFirst(); // item
         ItemStack nameTagStack = pair.getSecond(); // name tag
-        if (targetStack.isOf(Items.NAME_TAG) && targetStack.contains(DataComponentTypes.CUSTOM_NAME)) {
+        if (targetStack.is(Items.NAME_TAG) && targetStack.has(DataComponents.CUSTOM_NAME)) {
             targetStack = pair.getSecond(); // defaults to first and second, swaps if second meets conditions for first
             nameTagStack = pair.getFirst();
         }
         ItemStack resultStack = targetStack.copyWithCount(1);
-        resultStack.set(DataComponentTypes.CUSTOM_NAME, nameTagStack.getName());
+        resultStack.set(DataComponents.CUSTOM_NAME, nameTagStack.getHoverName());
         return resultStack;
     }
 
     @Override
-    public DefaultedList<ItemStack> getRecipeRemainders(CraftingRecipeInput input) {
-        return DefaultedList.ofSize(input.size(), ItemStack.EMPTY);
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+        return NonNullList.withSize(input.size(), ItemStack.EMPTY);
     }
 
     @Override
-    public RecipeSerializer<? extends SpecialCraftingRecipe> getSerializer() {
-        return Mononym.RENAME_ITEM;
+    public RecipeSerializer<? extends CustomRecipe> getSerializer() {
+        return SERIALIZER;
     }
 }

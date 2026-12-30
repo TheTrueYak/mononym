@@ -3,12 +3,12 @@ package net.yak.mononym.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Cancellable;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.screen.ingame.AnvilScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.util.Identifier;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,31 +18,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AnvilScreen.class)
 public abstract class AnvilScreenMixin {
 
-    @Shadow private TextFieldWidget nameField;
+    @Shadow private EditBox name;
 
-    @Shadow @Final private static Identifier TEXT_FIELD_DISABLED_TEXTURE;
+    @Shadow @Final private static Identifier TEXT_FIELD_DISABLED_SPRITE;
 
-    @WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/ingame/AnvilScreen;addDrawableChild(Lnet/minecraft/client/gui/Element;)Lnet/minecraft/client/gui/Element;"))
-    private Element mononym$removeAnvilText(AnvilScreen instance, Element element, Operation<Element> original, @Cancellable CallbackInfo ci) {
-        this.nameField.setDimensions(0, 0);
-        this.nameField.setMaxLength(0);
-        this.nameField.setFocused(false);
+    @WrapOperation(method = "subInit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AnvilScreen;addRenderableWidget(Lnet/minecraft/client/gui/components/events/GuiEventListener;)Lnet/minecraft/client/gui/components/events/GuiEventListener;"))
+    private GuiEventListener mononym$removeAnvilText(AnvilScreen instance, GuiEventListener element, Operation<GuiEventListener> original, @Cancellable CallbackInfo ci) {
+        this.name.setSize(0, 0);
+        this.name.setMaxLength(0);
+        this.name.setFocused(false);
         return null;
     }
 
-    @WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/widget/TextFieldWidget;setEditable(Z)V"))
-    private void mononym$removeAnvilTextAccess(TextFieldWidget instance, boolean editable, Operation<Void> original) {
+    @WrapOperation(method = "subInit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/EditBox;setEditable(Z)V"))
+    private void mononym$removeAnvilTextAccess(EditBox instance, boolean editable, Operation<Void> original) {
         original.call(instance, false);
     }
 
-    @WrapOperation(method = "drawForeground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/ingame/ForgingScreen;drawForeground(Lnet/minecraft/client/gui/DrawContext;II)V"))
-    private void mononym$removeAnvilText(AnvilScreen instance, DrawContext context, int x, int y, Operation<Void> original) {
+    /*@WrapOperation(method = "renderLabels", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/ItemCombinerScreen;renderLabels(Lnet/minecraft/client/gui/GuiGraphics;II)V"))
+    private void mononym$removeAnvilText(AnvilScreen instance, GuiGraphics context, int x, int y, Operation<Void> original) {
 
-    }
+    }*/
 
-    @WrapOperation(method = "drawBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V"))
-    private void mononym$removeTextBackground(DrawContext instance, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
-        original.call(instance, pipeline, TEXT_FIELD_DISABLED_TEXTURE, x, y, width, height);
+    /*@WrapOperation(method = "extractLabels", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
+    private void mononym$removeAnvilText(GuiGraphicsExtractor instance, Font font, Component str, int x, int y, int color, Operation<Void> original) {
+
+    }*/
+
+    @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private void mononym$removeTextBackground(GuiGraphicsExtractor instance, RenderPipeline renderPipeline, Identifier location, int x, int y, int width, int height, Operation<Void> original) {
+        original.call(instance, renderPipeline, TEXT_FIELD_DISABLED_SPRITE, x, y, width, height);
     }
 
 }

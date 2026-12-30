@@ -6,7 +6,7 @@
       	"ItemMixin"
 	],
 	"client": [
-		"client.HandledScreenMixin",
+      "client.AbstractContainerScreenMixin",
 		"client.AnvilScreenMixin"
 	],
 	"injectors": {
