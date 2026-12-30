@@ -12,6 +12,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.yak.mononym.Mononym;
 import net.yak.mononym.networking.ServerboundNameTagRenamePayload;
@@ -23,6 +26,7 @@ public class NametagRenameScreen extends Screen {
     private EditBox textField;
     private ImageButton applyButton;
     private ImageButton cancelButton;
+    private boolean markedForUpdate = false;
 
     private final ItemStack stack;
     private final int handId;
@@ -47,7 +51,7 @@ public class NametagRenameScreen extends Screen {
         this.setInitialFocus(this.textField);
 
         this.applyButton = new ImageButton(halfWidth + 70, halfHeight - 7, 9, 9, APPLY_BUTTON_TEXTURES, buttonWidget -> {
-            ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
+            this.confirm();
             this.onClose();
         });
         this.applyButton.active = this.canApply();
@@ -72,23 +76,31 @@ public class NametagRenameScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent input) {
+    public void tick() {
+        if (this.markedForUpdate) {
+            this.applyButton.active = this.canApply();
+            markedForUpdate = false;
+        }
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
         this.applyButton.active = this.canApply();
-        boolean value = super.keyPressed(input);
-        if (input.input() == 257) { // (enter key)
+        boolean value = super.keyPressed(event);
+        if (event.isConfirmation()) { // (enter key)
             if (this.applyButton.active) {
-                ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
+                this.confirm();
                 this.onClose();
                 return true;
             }
         }
-        this.applyButton.active = this.canApply();
+        this.markedForUpdate = true;
         return value;
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        this.applyButton.active = this.canApply();
+        this.markedForUpdate = true;
         return super.mouseClicked(click, doubled);
     }
 
@@ -104,6 +116,11 @@ public class NametagRenameScreen extends Screen {
             return true;
         }
         return !(currentName.equals(newName));
+    }
+
+    private void confirm() {
+        this.minecraft.player.playSound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1.0f, 1.0f);
+        ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
     }
 
     public static void open(ItemStack stack, int id) {
