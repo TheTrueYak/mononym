@@ -12,6 +12,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.yak.mononym.Mononym;
@@ -49,7 +50,7 @@ public class NametagRenameScreen extends Screen {
         this.setInitialFocus(this.textField);
 
         this.applyButton = new ImageButton(halfWidth + 70, halfHeight - 7, 9, 9, APPLY_BUTTON_TEXTURES, buttonWidget -> {
-            ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
+            this.confirm();
             this.onClose();
         });
         this.applyButton.active = this.canApply();
@@ -87,7 +88,7 @@ public class NametagRenameScreen extends Screen {
         boolean value = super.keyPressed(event);
         if (event.isConfirmation()) { // (enter key)
             if (this.applyButton.active) {
-                ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
+                this.confirm();
                 this.onClose();
                 return true;
             }
@@ -114,6 +115,11 @@ public class NametagRenameScreen extends Screen {
             return true;
         }
         return !(currentName.equals(newName));
+    }
+
+    private void confirm() {
+        this.minecraft.player.playSound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1.0f, 1.0f);
+        ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
     }
 
     public static void open(ItemStack stack, int id) {

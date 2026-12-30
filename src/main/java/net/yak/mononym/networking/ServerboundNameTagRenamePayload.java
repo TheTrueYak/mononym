@@ -35,7 +35,6 @@ public record ServerboundNameTagRenamePayload(int entityId, int handId, String n
             if (entity instanceof Player playerEntity) {
                 ItemStack stack = playerEntity.getItemInHand(payload.handId() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
                 if (stack.is(Items.NAME_TAG)) {
-                    playerEntity.level().playSound(null, playerEntity, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, 1.0f, 1.0f);
                     if (payload.name.isBlank() && stack.has(DataComponents.CUSTOM_NAME)) {
                         stack.remove(DataComponents.CUSTOM_NAME);
                     }
