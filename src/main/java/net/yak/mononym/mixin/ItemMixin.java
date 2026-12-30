@@ -60,14 +60,4 @@ public abstract class ItemMixin {
 		return original.call(stack, slot, clickType, player);
 	}
 
-	@WrapMethod(method = "appendTooltip")
-	private void mononym$nameTagTooltipText(ItemStack stack, Item.TooltipContext context, List<Text> tooltip, TooltipType type, Operation<Void> original) {
-		if (stack.isOf(Items.NAME_TAG)) {
-			tooltip.add(Text.literal("[").formatted(Formatting.GRAY).append(Text.translatable("tooltip.mononym.use").formatted(Formatting.GOLD).append(Text.literal("]").append(Text.translatable("tooltip.mononym.rename")).formatted(Formatting.GRAY))));
-		}
-		original.call(stack, context, tooltip, type);
-	}
-
-
-
 }

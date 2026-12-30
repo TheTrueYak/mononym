@@ -5,7 +5,8 @@
 	"name": "Mononym",
 	"description": "Makes various tweaks to name tags and makes them more awesome",
 	"authors": [
-		"TheTrueYak"
+		"TheTrueYak",
+		"n1tr0n__ (Rename screen background art)"
 	],
 	"contact": {
 		"sources": "https://github.com/TheTrueYak/mononym"
@@ -16,6 +17,9 @@
 	"entrypoints": {
 		"main": [
 			"net.yak.mononym.Mononym"
+		],
+		"client": [
+			"net.yak.mononym.MononymClient"
 		]
 	},
 	"mixins": [

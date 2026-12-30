@@ -9,6 +9,7 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.gui.widget.TexturedButtonWidget;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.yak.mononym.Mononym;
 import net.yak.mononym.networking.NameTagRenameC2SPayload;
@@ -20,6 +21,7 @@ public class NametagRenameScreen extends Screen {
     private TextFieldWidget textField;
     private TexturedButtonWidget applyButton;
     private TexturedButtonWidget cancelButton;
+    private boolean markedForUpdate = false;
 
     private final ItemStack stack;
     private final int handId;
@@ -44,7 +46,7 @@ public class NametagRenameScreen extends Screen {
         this.setInitialFocus(this.textField);
 
         this.applyButton = new TexturedButtonWidget(halfWidth + 70, halfHeight - 8, 9, 9, APPLY_BUTTON_TEXTURES, buttonWidget -> {
-            ClientPlayNetworking.send(new NameTagRenameC2SPayload(this.client.player.getId(), this.handId, this.textField.getText()));
+            this.confirm();
             this.close();
         });
         this.applyButton.active = this.canApply();
@@ -69,23 +71,31 @@ public class NametagRenameScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        if (this.markedForUpdate) {
+            this.applyButton.active = this.canApply();
+            markedForUpdate = false;
+        }
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         this.applyButton.active = this.canApply();
         boolean value = super.keyPressed(keyCode, scanCode, modifiers);
         if (keyCode == 257) { // (enter key)
             if (this.applyButton.active) {
-                ClientPlayNetworking.send(new NameTagRenameC2SPayload(this.client.player.getId(), this.handId, this.textField.getText()));
+                this.confirm();
                 this.close();
                 return true;
             }
         }
-        this.applyButton.active = this.canApply();
+        this.markedForUpdate = true;
         return value;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        this.applyButton.active = this.canApply();
+        this.markedForUpdate = true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -101,6 +111,11 @@ public class NametagRenameScreen extends Screen {
             return true;
         }
         return !(currentName.equals(newName));
+    }
+
+    private void confirm() {
+        this.client.player.playSound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1.0f, 1.0f);
+        ClientPlayNetworking.send(new NameTagRenameC2SPayload(this.client.player.getId(), this.handId, this.textField.getText()));
     }
 
     public static void open(ItemStack stack, int id) {
