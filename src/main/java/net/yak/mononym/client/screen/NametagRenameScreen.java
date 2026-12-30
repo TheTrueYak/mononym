@@ -3,15 +3,16 @@ package net.yak.mononym.client.screen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.yak.mononym.Mononym;
 import net.yak.mononym.networking.ServerboundNameTagRenamePayload;
@@ -23,6 +24,7 @@ public class NametagRenameScreen extends Screen {
     private EditBox textField;
     private ImageButton applyButton;
     private ImageButton cancelButton;
+    private boolean markedForUpdate = false;
 
     private final ItemStack stack;
     private final int handId;
@@ -62,9 +64,9 @@ public class NametagRenameScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+    protected void extractMenuBackground(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+        super.extractMenuBackground(graphics, x, y, width, height);
+        graphics.blit(GuiPipeline.TEXTURED,
                 Mononym.id("textures/gui/name_tag_screen.png"),
                 graphics.guiWidth() / 2 - 120,
                 graphics.guiHeight() / 2 - 60,
@@ -72,23 +74,31 @@ public class NametagRenameScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent input) {
+    public void tick() {
+        if (this.markedForUpdate) {
+            this.applyButton.active = this.canApply();
+            markedForUpdate = false;
+        }
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
         this.applyButton.active = this.canApply();
-        boolean value = super.keyPressed(input);
-        if (input.input() == 257) { // (enter key)
+        boolean value = super.keyPressed(event);
+        if (event.isConfirmation()) { // (enter key)
             if (this.applyButton.active) {
                 ClientPlayNetworking.send(new ServerboundNameTagRenamePayload(this.minecraft.player.getId(), this.handId, this.textField.getValue()));
                 this.onClose();
                 return true;
             }
         }
-        this.applyButton.active = this.canApply();
+        this.markedForUpdate = true;
         return value;
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        this.applyButton.active = this.canApply();
+        this.markedForUpdate = true;
         return super.mouseClicked(click, doubled);
     }
 

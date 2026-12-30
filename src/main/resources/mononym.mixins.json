@@ -3,11 +3,12 @@
 	"package": "net.yak.mononym.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-      	"ItemMixin"
+		"ItemMixin"
 	],
 	"client": [
-      "client.AbstractContainerScreenMixin",
-		"client.AnvilScreenMixin"
+		"client.AbstractContainerScreenMixin",
+		"client.AnvilScreenMixin",
+		"client.SlotWidgetMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

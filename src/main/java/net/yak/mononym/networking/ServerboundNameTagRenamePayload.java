@@ -8,6 +8,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -33,6 +35,7 @@ public record ServerboundNameTagRenamePayload(int entityId, int handId, String n
             if (entity instanceof Player playerEntity) {
                 ItemStack stack = playerEntity.getItemInHand(payload.handId() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
                 if (stack.is(Items.NAME_TAG)) {
+                    playerEntity.level().playSound(null, playerEntity, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, 1.0f, 1.0f);
                     if (payload.name.isBlank() && stack.has(DataComponents.CUSTOM_NAME)) {
                         stack.remove(DataComponents.CUSTOM_NAME);
                     }
